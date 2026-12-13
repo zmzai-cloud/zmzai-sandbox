@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 168" fill="none">
+  <defs>
+    <pattern id="grid" width="68" height="34" patternUnits="userSpaceOnUse">
+      <path d="m0 0 68 34m0-34L0 34" stroke="#a6c3fb" stroke-width=".65"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="edge"><ellipse cx="300" cy="95" rx="273" ry="116" fill="url(#fade)"/></mask>
+    <linearGradient id="cap" x2=".9" y2="1">
+      <stop stop-color="#ebfaff"/><stop offset=".25" stop-color="#c3eaff"/><stop offset=".65" stop-color="#8bc6ff"/><stop offset="1" stop-color="#538df9"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".85" y2=".95">
+      <stop stop-color="#78caff"/><stop offset=".4" stop-color="#418dff"/><stop offset="1" stop-color="#1d57e7"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".8">
+      <stop stop-color="#0c3bbe"/><stop offset=".6" stop-color="#2973f7"/><stop offset="1" stop-color="#7ebeff"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#a2dfff"/><stop offset=".5" stop-color="#4c8aff"/><stop offset="1" stop-color="#daeaff"/>
+    </linearGradient>
+    <g id="plate" stroke="#6299fa" stroke-width=".85" stroke-linejoin="round">
+      <path d="M-71 0v6L0 42 71 6V0" fill="url(#rim)"/>
+      <path d="m0-36 71 36-71 36-71-36z" fill="#d3eaff" fill-opacity=".87"/>
+      <path d="m-69 0 69 35 69-35M0 36v5" stroke="#fff"/>
+    </g>
+    <g id="cube" stroke="#eafaff" stroke-linejoin="round" stroke-width="1.1">
+      <path d="m0 0 54 27-54 27-54-27Z" fill="url(#cap)"/>
+      <path d="M-54 27 0 54v56l-54-27Z" fill="url(#front)"/>
+      <path d="m54 27-54 27v56l54-27Z" fill="url(#side)"/>
+    </g>
+  </defs>
+  <g mask="url(#edge)">
+    <path fill="url(#grid)" d="M0 0h560v168H0z"/>
+    <path d="m0 157 199-99 102 51 121-61 132 66M124 168l114-57m126 0 120 60M66 48l106 53-52 26M166 27l100 50m67 0L485 1" stroke="#77a6f9" stroke-width="1.2"/>
+    <path d="m61 168 138-69 102 51 151-76 80 40M121 4l79 39m193 28 126 63" stroke="#518ef6" stroke-dasharray="3 4"/>
+  </g>
+  <g transform="translate(301 0)">
+    <ellipse cx="0" cy="120" rx="125" ry="46" fill="url(#fade)" opacity=".87"/>
+    <use href="#plate" y="112"/>
+    <use href="#plate" y="100"/>
+    <path d="m0 69 55 28-55 28-55-28z" fill="#488afa" opacity=".35"/>
+    <use href="#cube" y="10"/>
+    <path d="m-39 60 10 14-10 5m16 8 11 5" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m11 62 31-16M11 69l22-11M11 76l26-13" stroke="#87dfff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-53 37 0 63l53-26" stroke="white" stroke-width="1.6"/>
+    <path d="M-71 99V51M71 99V51" stroke="#77aaff" stroke-dasharray="2 4"/>
+  </g>
+  <use href="#cube" transform="translate(199 38) scale(.21)" opacity=".8"/>
+  <use href="#cube" transform="translate(422 20) scale(.29)" opacity=".63"/>
+  <use href="#cube" transform="translate(144 102) scale(.13)" opacity=".56"/>
+  <use href="#cube" transform="translate(437 130) scale(.18)" opacity=".9"/>
+  <g fill="#659afd" stroke="white"><circle cx="172" cy="101" r="3.5"/><circle cx="199" cy="99" r="3.5"/><circle cx="452" cy="74" r="3.5"/><circle cx="389" cy="96" r="3.5"/></g>
+  <path d="M227 135h8m-4-4v8m148-114h8m-4-4v8M134 66h8m-4-4v8m329 48h8m-4-4v8" stroke="#6f9df5" stroke-width="1.2"/>
+</svg>

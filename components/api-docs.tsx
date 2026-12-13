@@ -1,29 +1,106 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
+import { ArrowUpRight, KeyRound } from "lucide-react";
+import { apiBase } from "./sandbox-shell";
+import { CopyButton, Title } from "./workspace-ui";
 
-const baseUrl = "https://z.zmzai.cloud";
+const endpoints = [
+  {
+    path: "/api/v1/runs",
+    title: "提交自然语言任务",
+    description: "将 model 换成 Relay 中可用的模型 ID。模型根据 task 生成代码，沙箱负责执行。",
+    body: { task: "计算 1+1 并输出结果", model: "你的模型 ID" },
+  },
+  {
+    path: "/api/v1/exec",
+    title: "直接执行代码",
+    description: "已有代码时可跳过模型规划。通过 inputFiles 附上输入文件，通过 timeoutMs 设置超时时间。",
+    body: { language: "javascript", code: "console.log(6 * 7)", timeoutMs: 10000 },
+  },
+];
 
-/** API 文档页主体：Quick Start / Direct Exec / Events / Boundaries / Billing。外壳由 SandboxShell 提供。 */
+function example(path: string, body?: object) {
+  const headers = ["curl " + apiBase + path, '-H "Authorization: Bearer $SANDBOX_KEY"'];
+  if (body)
+    headers.push(
+      '-H "Idempotency-Key: $(uuidgen)"',
+      '-H "Content-Type: application/json"',
+      "-d '" + JSON.stringify(body) + "'",
+    );
+  return headers.join(" \\\n  ");
+}
+
 export function ApiDocs() {
-  const curl = useMemo(() => `curl ${baseUrl}/api/v1/runs \\
-  -H "Authorization: Bearer zsk_..." \\
-  -H "Idempotency-Key: $(uuidgen)" \\
-  -H "Content-Type: application/json" \\
-  -d '{"task":"计算 1+1 并输出结果","model":"你的模型 ID"}'`, []);
-
-  const execCurl = useMemo(() => `curl ${baseUrl}/api/v1/exec \\
-  -H "Authorization: Bearer zsk_..." \\
-  -H "Idempotency-Key: $(uuidgen)" \\
-  -H "Content-Type: application/json" \\
-  -d '{"language":"javascript","code":"console.log(6 * 7)","timeoutMs":10000}'`, []);
-
   return (
     <>
-      <section className="developer-hero"><p className="eyebrow">Sandbox Runner · Developer Preview</p><h1>把一次执行接进你的 Agent。</h1><p>用 <code>sandbox_key</code> 调用 Sandbox HTTP API。模型、额度与结算仍统一经过 ZMZAI Relay，临时环境默认禁网并受资源限制。</p></section>
-      <section className="developer-section quickstart"><div><p className="eyebrow">01 · Quick Start</p><h2>提交任务，订阅事件。</h2><p>每次创建运行都需要唯一的 <code>Idempotency-Key</code>（16-128 字符），便于网络重试时避免重复执行；同一 key 重复提交相同内容会返回原运行。</p></div><pre><code>{curl}</code></pre></section>
-      <section className="developer-section quickstart"><div><p className="eyebrow">02 · Direct Exec</p><h2>跳过规划，直接执行代码。</h2><p>已经知道要跑什么代码时，用 <code>POST /api/v1/exec</code> 省去 LLM 规划。可选 <code>inputFiles</code> 携带输入文件，产出的新文件可通过 <code>GET /api/v1/runs/:runId/artifacts/:path</code> 下载。</p></div><pre><code>{execCurl}</code></pre></section>
-      <section className="developer-section integration-grid"><article><p className="eyebrow">03 · Events</p><h2>通过 SSE 读取输出。</h2><p>调用 <code>GET /api/v1/runs/:runId/events</code>，使用同一 <code>Authorization</code>。事件会区分 stdout、stderr、状态和产物；多轮规划任务会追加 <code>sandbox.step</code> 事件。</p></article><article><p className="eyebrow">04 · Boundaries</p><h2>key 只访问 Sandbox。</h2><p><code>zsk_</code> 不能直接调用 Relay 模型接口。外网默认禁止，连接器和 webfetch 将由受控工具单独提供。</p></article><article><p className="eyebrow">05 · Billing</p><h2>额度仍归 Relay 管理。</h2><p>模型调用和扣费统一经过 <code>m.zmzai.cloud</code>。余额不足时，请前往 Relay 提额后重试。</p></article></section>
+      <Title title="API 文档" description="通过 HTTP 接入沙箱，提交任务或直接执行代码。" />
+      <div className="docs">
+        <div className="panel guide">
+          <h2>准备密钥</h2>
+          <p>
+            创建 Sandbox 专用密钥，将它保存到环境变量 <code>SANDBOX_KEY</code>。每次新建运行都需传入唯一的{" "}
+            <code>Idempotency-Key</code>（16 至 128
+            个字符）。网络重试时，请复用原值和相同的请求内容，避免重复运行。
+          </p>
+          <Link href="/keys" className="primary">
+            <KeyRound size={16} />
+            管理密钥
+          </Link>
+        </div>
+        {endpoints.map((endpoint) => {
+          const command = example(endpoint.path, endpoint.body);
+          return (
+            <section className="panel guide" key={endpoint.path}>
+              <h2>{endpoint.title}</h2>
+              <p>{endpoint.description}</p>
+              <div className="snippet">
+                <div className="spread">
+                  <code>
+                    <b>POST</b> {endpoint.path}
+                  </code>
+                  <CopyButton text={command} />
+                </div>
+                <pre>
+                  <code>{command}</code>
+                </pre>
+              </div>
+            </section>
+          );
+        })}
+        <section className="panel guide">
+          <h2>读取输出与文件</h2>
+          <p>
+            使用相同的密钥，把 <code>:runId</code> 替换为返回的运行 ID。通过 SSE
+            读取标准输出、错误、状态和产物事件。多轮规划会额外返回 <code>sandbox.step</code> 事件。
+          </p>
+          <div className="snippet">
+            <div className="spread">
+              <code>
+                <b>GET</b> /api/v1/runs/:runId/events
+              </code>
+              <CopyButton text={example("/api/v1/runs/:runId/events")} />
+            </div>
+            <pre>{example("/api/v1/runs/:runId/events")}</pre>
+          </div>
+          <p>
+            下载文件时，将 <code>:path</code> 替换为产物路径。
+          </p>
+          <code className="endpoint">GET /api/v1/runs/:runId/artifacts/:path</code>
+        </section>
+        <section className="panel guide">
+          <h2>权限与计费</h2>
+          <p>
+            临时环境默认禁止外网访问，并限制资源使用。以 <code>zsk_</code> 开头的密钥仅适用于
+            Sandbox，不能直接调用模型接口。模型用量和额度由{" "}
+            <a href="https://relay.zmzai.cloud">
+              Relay
+              <ArrowUpRight size={14} />
+            </a>{" "}
+            管理。
+          </p>
+        </section>
+      </div>
     </>
   );
 }
