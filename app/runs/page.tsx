@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { RunsHistoryView } from "@/components/runs-history-view";
 import { SandboxShell } from "@/components/sandbox-shell";
 
-export const metadata = { title: "运行历史 · Sandbox" };
+export const metadata = { title: "Sandbox · 运行历史" };
 
 export default function RunsPage() {
   return (
