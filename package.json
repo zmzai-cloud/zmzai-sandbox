@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@zmzai/contracts": "github:zmzai-cloud/zmzai-contracts#main",
+    "@zmzai/contracts": "github:zmzai-cloud/zmzai-packages#contracts-v0.1.0",
     "@zmzai/theme": "^0.9.10",
     "lucide-react": "0.577.0",
     "mongoose": "8.24.1",
