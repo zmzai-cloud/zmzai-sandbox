@@ -57,8 +57,19 @@ export async function POST(request: Request) {
 
 async function executeRun(request: Request, runId: string, model: string, task: string) {
   const controller = new AbortController();
+  // The cancel route records the request in the store. Finish it when the
+  // pending planner or provider settles, before accepting any late result.
+  function finishCancellation() {
+    const status = getRun(runId)?.status;
+    if (status === "cancelled") return true;
+    if (status !== "cancellation_requested" && !controller.signal.aborted) return false;
+    updateRun(runId, "cancelled", "沙箱执行已取消");
+    return true;
+  }
+
   try {
     const command = await planTask(request, model, task);
+    if (finishCancellation()) return;
     updateRun(runId, "running", `Agent 已生成 ${command.language} 命令，正在启动隔离沙箱`);
     const result = await runAgentSandboxCommand({
       files: [],
@@ -71,10 +82,7 @@ async function executeRun(request: Request, runId: string, model: string, task: 
       collectArtifacts: true,
       inputFiles: [],
     });
-    if (controller.signal.aborted || getRun(runId)?.status === "cancelled") {
-      updateRun(runId, "cancelled", "沙箱执行已取消并清理");
-      return;
-    }
+    if (finishCancellation()) return;
     if (result.exitCode !== 0) {
       updateRun(runId, "failed", `沙箱命令执行失败（退出码 ${result.exitCode}）`, result.exitCode);
       return;
@@ -83,6 +91,7 @@ async function executeRun(request: Request, runId: string, model: string, task: 
     if (result.artifacts.length) appendRunEvent(runId, "artifact", `产物 ${result.artifacts.length} 个：${result.artifacts.map((item) => item.path).join("、")}`, { artifacts: result.artifacts.map(({ content: _content, ...meta }) => meta) });
     updateRun(runId, "succeeded", "沙箱执行完成，临时环境已清理", 0);
   } catch (error) {
+    if (finishCancellation()) return;
     updateRun(runId, "failed", error instanceof Error ? error.message : "Agent 或沙箱执行失败", 1);
   }
 }

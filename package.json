@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --project unit",
+    "test:mongo": "vitest run --project mongo"
   },
   "dependencies": {
     "@zmzai/contracts": "github:zmzai-cloud/zmzai-packages#contracts-v0.1.0",

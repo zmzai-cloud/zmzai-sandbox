@@ -1,8 +1,8 @@
 # 接入 ZMZAI Agent
 
-本文说明 Agent 开发者如何接入当前 Sandbox Runner，以及哪些部分应等待稳定服务间 API。
+本文示例使用控制台接口 `/api/runs`，运行记录默认归档 24 小时。内部 Agent 使用服务密钥调用 `/api/internal/agent/runs`，带 `taskRunId` 的运行和幂等记录固定保留 7 天，不受 `SANDBOX_RUN_TTL_HOURS` 影响。详见[运行记录保留期](../reference/configuration.md#运行记录保留期)。
 
-## 当前方式：复用登录会话
+## 控制台接入
 
 当前部署的 `/api/runs` 是控制台型接口，鉴权依赖 `auth.zmzai.cloud` 的登录 Cookie。它适合浏览器和同域 BFF（Backend for Frontend）验证流程，不适合把 Cookie 放进长期运行的 Agent Worker。
 
@@ -54,7 +54,7 @@ await fetch(`https://z.zmzai.cloud/api/runs/${run.id}/cancel`, {
 });
 ```
 
-当前取消会立即把运行标记为 `cancelled`，对已发出的 OpenSandbox 命令不保证立刻中止。不要把它当作强制终止 API。
+控制台先将进行中的运行标记为 `cancellation_requested`。规划返回后会跳过执行，已发出的 OpenSandbox 命令可能继续运行到返回。以 `cancelled` 确认取消终态。
 
 ## Relay 和模型选择
 
@@ -62,7 +62,7 @@ await fetch(`https://z.zmzai.cloud/api/runs/${run.id}/cancel`, {
 
 ## 推荐的 Agent 适配层
 
-在 Agent 中封装一个本地接口，隔离当前控制台 API 与未来稳定 API：
+在 Agent 中封装一个本地接口，隔离控制台 API 与内部服务接口。
 
 ```ts
 export interface SandboxRunner {
@@ -72,11 +72,11 @@ export interface SandboxRunner {
 }
 ```
 
-这样未来切换到服务间 Bearer Token、Workspace revision 和多工具循环时，不需要改 Agent 的业务逻辑。稳定接口草案见 [Agent Runner API 设计](../superpowers/specs/agent-runner-api-design.md)。
+内部接口的服务间认证、快照和幂等键见 [Agent Runner API 设计](../superpowers/specs/agent-runner-api-design.md)。
 
 ## 不要这样接入
 
 - 不要让 Agent 直接访问 `127.0.0.1:8080` 或 Docker socket；
 - 不要把 `OPEN_SANDBOX_API_KEY`、Relay key 或用户 Cookie 放进前端；
-- 不要假设运行记录会持久化，当前服务重启后内存记录会消失；
+- 不要依赖进程重启后仍能下载产物。归档只保留产物元数据。
 - 不要依赖 `provider` 字段来调用 OpenSandbox 的私有 API，Provider 是服务端实现细节。

@@ -14,7 +14,7 @@ curl https://z.zmzai.cloud/api/v1/runs \
   -d '{"task":"计算 1+1 并输出结果","model":"<model-id>"}'
 ```
 
-`GET /api/v1/runs/:runId`、`GET /api/v1/runs/:runId/events` 和 `POST /api/v1/runs/:runId/cancel` 使用同一 `Authorization`。运行与幂等记录持久化在 Mongo 中（默认保留 24 小时，`SANDBOX_RUN_TTL_HOURS` 可调），但运行事件和产物字节仍在进程内存中，服务重启后事件流不再可回放；不要把它当作持久化 SDK 承诺。
+`GET /api/v1/runs/:runId`、`GET /api/v1/runs/:runId/events` 和 `POST /api/v1/runs/:runId/cancel` 使用同一 `Authorization`。运行及已写入的事件在 MongoDB 中默认保留 24 小时，查询和事件流在内存未命中时可回读。`SANDBOX_RUN_TTL_HOURS` 可调整运行归档时长，设为 `0` 关闭归档写入。开发者幂等记录固定保留 24 小时，产物字节仅缓存在进程内。详见[运行记录保留期](configuration.md#运行记录保留期)。
 
 ### 多轮规划
 
@@ -88,7 +88,7 @@ curl https://z.zmzai.cloud/api/v1/runs \
   "userId":"user_123",
   "task":"计算 1+1 并输出结果",
   "model":"model-id",
-  "status":"queued|running|succeeded|failed|cancelled",
+  "status":"queued|running|cancellation_requested|succeeded|failed|cancelled",
   "createdAt":"2026-08-07T00:00:00.000Z",
   "startedAt":"2026-08-07T00:00:00.000Z",
   "finishedAt":"2026-08-07T00:00:01.000Z",
@@ -103,7 +103,7 @@ curl https://z.zmzai.cloud/api/v1/runs \
 
 ## `GET /api/runs`
 
-返回当前登录用户的运行列表：进程内存中的活跃运行 + Mongo 归档历史（`archived: true`，只读——产物字节与事件已随进程清理，不支持取消），按 `createdAt` 倒序合并去重。归档保留时长由 `SANDBOX_RUN_TTL_HOURS` 控制。
+返回当前登录用户的进程内运行和 MongoDB 归档历史，按 `createdAt` 倒序合并去重。控制台归档（`archived: true`）只读，可查看已写入的事件，无法下载产物或取消运行。控制台 SSE 只读取进程内运行。
 
 ## `GET /api/runs/:runId`
 
@@ -122,7 +122,7 @@ data: {"run":{"id":"run_abc12345","status":"running","events":[...]}}
 
 ## `POST /api/runs/:runId/cancel`
 
-请求取消当前用户的运行，返回 `{ "run": ... }`。当前实现先更新运行状态，不保证已经发出的 Execd 命令立即停止，见接入指南中的限制。
+请求取消当前用户的运行，返回 `{ "run": ... }`。进行中的运行先进入 `cancellation_requested`，待规划或执行返回后进入 `cancelled`。已经发出的 Execd 命令可能继续运行到返回。重复取消不改变已有终态。
 
 ## `GET /api/provider`
 

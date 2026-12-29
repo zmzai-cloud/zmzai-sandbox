@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createExecRun, execCommand, inputFingerprint, readExecInput } from "@/lib/exec-api";
+import { persistRun } from "@/lib/persistent-runs";
 import type { SandboxCaller } from "@/lib/relay-client";
+
+vi.mock("@/lib/persistent-runs", () => ({ persistRun: vi.fn(async () => {}) }));
 
 const caller: SandboxCaller = { keyId: "key_1", userId: "user_1", name: "tester" };
 
@@ -67,6 +70,7 @@ describe("createExecRun", () => {
     expect(run.command).toEqual(execCommand(input));
     expect(run.limits?.timeoutMs).toBe(30_000);
     expect(run.task.startsWith("Exec · ")).toBe(true);
+    expect(persistRun).toHaveBeenCalledWith(run);
   });
 });
 

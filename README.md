@@ -17,7 +17,8 @@
 ## 当前边界
 
 - 当前是 Runner 和控制台验证闭环，不是稳定第三方 SDK；
-- 消费者运行记录保存在进程内存中，Mongo 镜像保留 1 小时 TTL；
+- 控制台和开发者的运行记录保存在进程内存，MongoDB 归档默认保留 24 小时。`SANDBOX_RUN_TTL_HOURS=0` 可关闭这类运行的归档写入。
+- 内部 Agent 的运行记录和幂等记录固定保留 7 天。开发者幂等记录固定保留 24 小时。详见[保留期与配置](docs/reference/configuration.md#运行记录保留期)。
 - 单次运行只支持一个 `run_code` 工具调用；
 - OpenSandbox 只应监听回环地址或私网地址，不应直接暴露公网；
 - 当前 Docker `runc` 部署不能被描述为 VM、gVisor 或强多租户隔离。
@@ -55,12 +56,15 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-常用检查：
+本地检查
 
 ```bash
 pnpm typecheck
-pnpm test
+pnpm test        # 纯单测，无需 MongoDB
+pnpm test:mongo  # 持久化集成测试，需在 PATH 中提供 mongod
 ```
+
+发布工作流在读取生产配置和构建前运行 `pnpm test`，失败时停止。持久化需单独运行 `pnpm test:mongo`。它使用临时数据目录和系统分配的回环端口启动独立 MongoDB，不使用已有的 `MONGODB_URI`。测试结束后关闭实例并移除临时数据。缺少 `mongod` 或写入、回读失败都会导致测试失败。
 
 没有 `OPEN_SANDBOX_URL` 时可以启动页面和 demo provider。要验证真实执行，需要配置可访问的 OpenSandbox Server 和对应 API Key。
 

@@ -45,6 +45,9 @@ jobs:
           PNPM_FETCH_TIMEOUT: "300000"
           PNPM_FETCH_RETRIES: "5"
 
+      - name: Run unit tests
+        run: pnpm test
+
       - name: Restore production env for build
         run: |
           mkdir -p ~/.ssh
